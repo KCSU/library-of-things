@@ -90,7 +90,11 @@ def request_item(user: dict[str, Any], item_id: UUID) -> ResponseReturnValue:
             }
         ), 403
 
-    loan_service.request_item(item_id, user)
+    count = (request.get_json() or {}).get('count')
+    if not isinstance(count, int):
+        raise ValueError('Count must be a whole number')
+
+    loan_service.request_item(item_id, user, count)
     return jsonify({'success': True, 'message': 'Item request submitted successfully'})
 
 

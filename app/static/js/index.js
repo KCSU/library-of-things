@@ -6,14 +6,27 @@ function showConfirmOverlay(item) {
   selectedItemTitle = item.title;
 
   $('.item-title-labels').text(selectedItemTitle);
-  // The server renders the terms; the client no longer needs to know the
-  // vocabulary of loan policies.
   $('.loan-terms-labels').text(item.loan_terms);
   $('.permanent-labels').toggleClass('hidden', !item.is_permanent);
   $('.returnable-labels').toggleClass('hidden', !!item.is_permanent);
+  $('#request-count').attr('max', item.available_count).val(1);
+  $('#request-count-max').text(item.available_count);
 
   revealOverlay();
 }
+
+// Keep the count a whole number between 1 and what's available.
+function clampRequestCount() {
+  const input = $('#request-count');
+  const max = Number(input.attr('max'));
+  const count = Math.min(max, Math.max(1, Math.round(Number(input.val())) || 1));
+  input.val(count);
+  return count;
+}
+
+$(document).ready(function() {
+  $('#request-count').on('change', clampRequestCount);
+});
 
 function requestItem() {
   if (!selectedItemId) {
@@ -21,7 +34,8 @@ function requestItem() {
     return;
   }
 
-  post(`/items/${selectedItemId}/request`)
+  const count = clampRequestCount();
+  post(`/items/${selectedItemId}/request`, { count })
     .then(() => {
       dismissOverlay();
       alert('Item request submitted successfully! Someone will be in touch via email soon.');

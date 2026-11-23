@@ -16,6 +16,11 @@
           <li class="returnable-labels">Should the item be damaged beyond reasonable wear and tear, or should you fail to return the item before the deadline, the KCSU reserves the right to ask you to replace the item or reimburse us for its full value.</li>
           <li>The KCSU reserves the right to refuse any item request at our discretion.</li>
         </ul>
+        <div class="form flex items-center gap-2 mt-4">
+          <label for="request-count">How many?</label>
+          <input type="number" id="request-count" min="1" value="1" class="w-24">
+          <span class="text-gray-400">(<span id="request-count-max"></span> available)</span>
+        </div>
       </section>
       <footer>
         <button onclick="dismissOverlay()" class="btn btn-secondary">Cancel</button>

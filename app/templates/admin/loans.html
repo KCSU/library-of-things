@@ -11,6 +11,7 @@
       <thead>
         <tr>
           <th>Item Name</th>
+          <th>Count</th>
           <th>Image</th>
           <th>Borrowed By</th>
           <th>Due Date</th>
@@ -21,6 +22,7 @@
       <tbody>
         <tr>
           <td class="text-ellipsis overflow-hidden">{{ loan.item_title }}</td>
+          <td>{{ loan.count }}</td>
           <td>{% if loan.item_image_src %}<a class="hover:underline text-blue-500" target="_blank" href="{{ loan.item_image_src }}">Link</a>{% endif %}</td>
           <td>{{ loan.borrower_name }} (<a class="hover:underline text-blue-500" href="mailto:{{ loan.borrower_crsid }}@cam.ac.uk">{{ loan.borrower_crsid }}</a>)</td>
           <td>

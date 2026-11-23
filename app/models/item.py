@@ -61,12 +61,12 @@ class Item(BaseModel):
 
     @property
     def outstanding_loans_count(self) -> int:
-        return sum(1 for loan in self.loans if loan.returned_at is None)
+        return sum(loan.count for loan in self.loans if loan.returned_at is None)
 
     @property
     def available_count(self) -> int:
-        """Copies neither out on loan, nor being waited on by a pending request."""
-        return max(0, self.count - self.outstanding_loans_count - len(self.requests))
+        """Copies not out on loan. Pending requests don't hold stock."""
+        return max(0, self.count - self.outstanding_loans_count)
 
     @property
     def has_image(self) -> bool:

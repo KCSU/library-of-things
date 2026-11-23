@@ -29,7 +29,6 @@ _AUDITED_FIELDS = (
 
 _ITEM_RELATIONS = (
     joinedload(Item.loans),
-    joinedload(Item.requests),
     joinedload(Item.category),
 )
 

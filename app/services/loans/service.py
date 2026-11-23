@@ -19,8 +19,9 @@ def _create_loan(
     user_id: uuid.UUID,
     start_time: datetime | None = None,
     created_by_id: uuid.UUID | None = None,
+    count: int = 1,
 ) -> uuid.UUID:
-    """Lend one copy of an item, and return the new loan's id."""
+    """Lend `count` copies of an item, and return the new loan's id."""
     item = session.query(Item).filter(Item.id == item_id).first()
     if not item:
         raise ValueError(f'Item {item_id} not found')
@@ -37,8 +38,8 @@ def _create_loan(
         .with_for_update()
         .all()
     )
-    if len(outstanding) >= item.count:
-        raise ValueError('No copies available to lend')
+    if sum(loan.count for loan in outstanding) + count > item.count:
+        raise ValueError('Not enough copies available to lend')
 
     # May be backdated when an admin records a loan that already happened.
     start_time = start_time or utcnow()
@@ -48,6 +49,7 @@ def _create_loan(
         start_time=start_time,
         due_date=item.compute_due_date(start_time),
         created_by_id=created_by_id,
+        count=count,
     )
     session.add(loan)
     session.flush()
@@ -68,20 +70,27 @@ def end_loan(
             Audit(
                 actor_crsid=acting_crsid,
                 message=(
-                    f'Recorded return of {loan.item.title} from {loan.user.crsid}'
+                    f'Recorded return of {loan.count} × {loan.item.title} '
+                    f'from {loan.user.crsid}'
                 ),
                 extra={
                     'user_id': str(loan.user_id),
                     'user_crsid': loan.user.crsid,
                     'item_id': str(loan.item_id),
+                    'count': loan.count,
                 },
             )
         )
         return True
 
 
-def request_item(item_id: uuid.UUID, user_session: dict[str, Any]) -> bool:
-    """Queue a request for an item on behalf of the signed-in user."""
+def request_item(
+    item_id: uuid.UUID, user_session: dict[str, Any], count: int = 1
+) -> bool:
+    """Queue a request for `count` copies of an item for the signed-in user."""
+    if count < 1:
+        raise ValueError('Request at least one')
+
     crsid = user_session.get('crsid')
     with db_session() as session:
         user = session.query(User).filter(User.crsid == crsid).first()
@@ -95,20 +104,18 @@ def request_item(item_id: uuid.UUID, user_session: dict[str, Any]) -> bool:
         if not item.visible:
             raise ValueError('Item is unavailable for borrowing')
 
-        if item.available_count <= 0:
+        # Stock is only checked again, and taken, on approval.
+        available = item.available_count
+        if available <= 0:
             raise ValueError('No items available')
+        if count > available:
+            raise ValueError(f'Only {available} available')
 
-        # Limit one pending request per user per item.
-        # TODO(khm39): allow (in both frontend and backend) to select borrow count
-        existing = (
-            session.query(Request)
-            .filter(Request.item_id == item_id, Request.user_id == user.id)
-            .first()
+        session.add(
+            Request(
+                item_id=item_id, user_id=user.id, request_time=utcnow(), count=count
+            )
         )
-        if existing:
-            raise ValueError('You already have a pending request for this item')
-
-        session.add(Request(item_id=item_id, user_id=user.id, request_time=utcnow()))
 
     return True
 
@@ -126,6 +133,7 @@ def refuse_request(request_id: uuid.UUID, reason: str, acting_crsid: str) -> boo
             'user_id': str(req.user_id),
             'user_crsid': borrower,
             'item_id': str(req.item_id),
+            'count': req.count,
             'reason': reason,
         }
         refused = (
@@ -142,7 +150,7 @@ def refuse_request(request_id: uuid.UUID, reason: str, acting_crsid: str) -> boo
         session.add(
             Audit(
                 actor_crsid=acting_crsid,
-                message=f'Refused request from {borrower} for {title}',
+                message=f'Refused request from {borrower} for {req.count} × {title}',
                 extra=extra,
             )
         )
@@ -240,18 +248,22 @@ def approve_request(request_id: uuid.UUID, acting_crsid: str) -> dict[str, Any]:
             return {'success': False, 'error': 'Item no longer exists'}
 
         try:
-            loan_id = _create_loan(session, req.item_id, req.user_id)
+            loan_id = _create_loan(session, req.item_id, req.user_id, count=req.count)
         except ValueError as exc:
             return {'success': False, 'error': str(exc)}
 
         session.add(
             Audit(
                 actor_crsid=acting_crsid,
-                message=(f'Approved request from {req.user.crsid} for {item.title}'),
+                message=(
+                    f'Approved request from {req.user.crsid} '
+                    f'for {req.count} × {item.title}'
+                ),
                 extra={
                     'user_id': str(req.user_id),
                     'user_crsid': req.user.crsid,
                     'item_id': str(req.item_id),
+                    'count': req.count,
                 },
             )
         )

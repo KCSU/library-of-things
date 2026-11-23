@@ -13,6 +13,7 @@
         <tr>
           <th>#</th>
           <th>Name</th>
+          <th>Count</th>
           <th>Image</th>
           <th>Time of Request</th>
         </tr>
@@ -22,6 +23,7 @@
         <tr>
           <td class="font-medium">{{ loop.index }}</td>
           <td class="text-ellipsis overflow-hidden">{{ req.item_title }}</td>
+          <td>{{ req.count }}</td>
           <td class="text-ellipsis overflow-hidden">{% if req.item_image_src %}<a href="{{ req.item_image_src }}" class="text-blue-500 hover:underline" target="_blank">Link</a>{% endif %}</td>
           <td class="text-ellipsis overflow-hidden">{{ req.request_time }}</td>
         </tr>

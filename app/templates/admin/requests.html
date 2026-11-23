@@ -43,6 +43,7 @@
       <thead>
         <tr>
           <th>Name</th>
+          <th>Count</th>
           <th>Image</th>
           <th>Location</th>
           <th>Requested by</th>
@@ -54,6 +55,7 @@
       <tbody>
         <tr>
           <td class="text-ellipsis overflow-hidden">{{ req.item_title }}</td>
+          <td>{{ req.count }}</td>
           <td class="text-ellipsis overflow-hidden">{% if req.item_image_src %}<a href="{{ req.item_image_src }}" class="text-blue-500 hover:underline" target="_blank">Link</a>{% endif %}</td>
           {% if req.item_location %}
           <td class="text-ellipsis overflow-hidden">{{ req.item_location }}</td>

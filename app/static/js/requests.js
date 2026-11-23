@@ -1,5 +1,5 @@
 function acceptRequest(req) {
-  if (!confirm('Are you sure you want to mark the item as delivered?')) {
+  if (!confirm(`Are you sure you want to mark ${req.count} × ${req.item_title} as delivered?`)) {
     return;
   }
 

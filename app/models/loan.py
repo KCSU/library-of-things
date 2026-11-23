@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, ForeignKey, Uuid
+from sqlalchemy import DateTime, ForeignKey, Integer, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -38,6 +38,10 @@ class Loan(BaseModel):
     )
     returned_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # Copies of the item that are lent out.
+    count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default='1'
     )
 
     # Admin ID if created manually by an admin, None otherwise.
@@ -86,6 +90,9 @@ class Request(BaseModel):
     )
     request_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default='1'
     )
 
     item: Mapped[Item] = relationship(back_populates='requests')
